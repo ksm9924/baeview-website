@@ -6,15 +6,39 @@
   "start_url": "/bp/",
   "scope": "/bp/",
   "display": "standalone",
-  "background_color": "#0e151d",
+  "background_color": "#011528",
   "theme_color": "#0e151d",
   "related_applications": [
-    {"platform":"webapp","id":"https://baeview.kr/bp/","url":"https://baeview.kr/bp/partner.webmanifest"}
+    {
+      "platform": "webapp",
+      "id": "https://baeview.kr/bp/",
+      "url": "https://baeview.kr/bp/partner.webmanifest"
+    }
   ],
   "icons": [
-    {"src":"./baeview-partner-transparent-192-20261126.png","sizes":"192x192","type":"image/png","purpose":"any"},
-    {"src":"./baeview-partner-transparent-512-20261126.png","sizes":"512x512","type":"image/png","purpose":"any"},
-    {"src":"./baeview-partner-maskable-gray-192-20261127-v3.png","sizes":"192x192","type":"image/png","purpose":"maskable"},
-    {"src":"./baeview-partner-maskable-gray-512-20261127-v3.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+    {
+      "src": "./baeview-partner-navy-install-192-20261129.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./baeview-partner-navy-install-512-20261129.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./baeview-partner-navy-maskable-192-20261129.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./baeview-partner-navy-maskable-512-20261129.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
