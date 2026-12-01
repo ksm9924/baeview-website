@@ -1,0 +1,25 @@
+@font-face{font-family:BV;src:url('/baeview-notosanskr-premium-20261126.woff2') format('woff2');font-weight:100 900;font-display:swap}
+html,body{font-family:BV,'Noto Sans KR','Apple SD Gothic Neo',sans-serif;background:#f4faf6;color:#132e3a}
+.site-header,.site-header.is-scrolled{background:rgba(249,253,250,.96);color:#173b38;border-color:#dfede5;box-shadow:none}
+.site-header .brand img{box-shadow:none;object-fit:contain}
+.site-header .brand-en{color:#6d9a8a}
+.site-header .desktop-nav a{color:#54736a}
+.site-header .header-cta{background:#e1f5e9;color:#087b68}
+.site-header .menu-toggle span{background:#173b38}
+.site-header .mobile-nav{background:#f9fdfa;border-color:#dcebe2}
+.site-header .mobile-nav a{color:#2e5a4d}
+.inner-page{background:radial-gradient(ellipse at 8% 0,#ddf6e9 0,transparent 52%),#f4faf6;color:#132e3a}
+.inner-page::after{display:none}
+.inner-page .section-kicker{color:#16846e}
+.inner-page h1{color:#132e3a}
+.inner-lead{color:#657f7a;font-size:16px}
+.inner-card{background:#fff;border:1px solid #deebe3;box-shadow:0 18px 55px #1d4d3e0c}
+.inner-card p,.inner-card li{color:#607b72;font-size:15px}
+.inner-card .note{color:#769087;font-size:13px}
+.inner-actions .btn-primary{background:#087b68;color:white;box-shadow:none}
+.inner-actions .btn-primary:hover{background:#066b5b}
+.inner-actions .btn-ghost{background:#fff;border-color:#c8e1d2;color:#087b68}
+.back-link{color:#087b68}
+.footer{background:#eaf5ee;color:#6e8b7e}
+.footer-bottom{border-color:#d5e8dc;color:#78978a}
+@media(max-width:700px){.inner-page h1{letter-spacing:-.055em}.inner-lead{font-size:15px}.inner-card{padding:23px}.inner-card p,.inner-card li{font-size:14px}.inner-actions a{flex:1 1 145px;min-width:0}}
