@@ -17,25 +17,25 @@
   ],
   "icons": [
     {
-      "src": "./baeview-partner-navy-install-192-20261129.png",
+      "src": "./bv-pin-v130-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./baeview-partner-navy-install-512-20261129.png",
+      "src": "./bv-pin-v130-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./baeview-partner-navy-maskable-192-20261129.png",
+      "src": "./bv-pin-v130-mask-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "./baeview-partner-navy-maskable-512-20261129.png",
+      "src": "./bv-pin-v130-mask-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
