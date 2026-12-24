@@ -1,7 +1,7 @@
 {
   "id": "/bp/",
-  "name": "배뷰 파트너",
-  "short_name": "배뷰 파트너",
+  "name": "배뷰파트너",
+  "short_name": "배뷰파트너",
   "lang": "ko-KR",
   "start_url": "/bp/",
   "scope": "/bp/",
