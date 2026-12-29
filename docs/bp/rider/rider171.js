@@ -100,7 +100,7 @@ function dashboard(r,note){
  const dayRate=r.rejectionRate==null&&r.rejectionRateUpper!=null?'최대 '+rate(r.rejectionRateUpper)+'<span class="rb-tiny">취소 물량 미확인</span>':rate(r.rejectionRate);
  return summary(r)+(r.state==='stale'?'<div class="rb-banner">갱신 지연 · 마지막으로 확인한 오늘 실적입니다.</div>':'')+
    (r.state==='missing'?blank('개인 집계 대기','지사에서 확인된 개인 실적이 들어오면 표시돼요.'):
-     bands([cp?'오늘 처리':'오늘 완료','이번 주','이번 달'],[{value:r.completed},r.week,r.month]))+
+     bands([cp?'오늘 처리 물량':'오늘 완료','이번 주','이번 달'],[{value:r.completed},r.week,r.month]))+
    line('Route','지사 단가 · 이동 1km당',won(r.unitWon),'rb-'+tint(r.platform))+
    line('CircleSlash',cp?'오늘 거절·미응답률':'오늘 거절률',dayRate)+
    line('Percent','이번 주 거절률',(q?.upper?'최대 ':'')+rate(q?.value)+(q?.partial||q?.upper?'<span class="rb-tiny">일부 집계</span>':''))+
@@ -118,7 +118,7 @@ function total(rows){
  (ok.some(r=>r.state==='stale')?'<div class="rb-banner">갱신 지연 · 마지막 확인 실적 포함</div>':'')+
  '<div class="rb-row rb-period-sum"><span>이번 주 <b>'+sumIfAll('week')+'</b></span><span>이번 달 <b>'+sumIfAll('month')+'</b></span></div></div>'+
  rows.map(r=>btn('select-'+r.platform,'<div class="rb-spread">'+prov(r)+'<strong class="rb-centered">'+(Number.isFinite(r.completed)?fmt(r.completed)+'건':'미확인')+ico('ChevronRight')+'</strong></div><div class="rb-spread rb-second"><span>지사 단가 · 이동 1km당</span><b class="rb-'+tint(r.platform)+'">'+won(r.unitWon)+'</b></div><div class="rb-faint">'+observed(r)+'</div>','rb-provider-link')).join('')+
- hint('배민 완료 건수와 쿠팡 처리 물량을 더한 실적입니다.');
+ hint(ok.length===2?'배민 완료 건수와 쿠팡 처리 물량을 더한 실적입니다.':'두 지사의 실적이 모두 확인되면 합계를 표시해요.');
 }
 function slots(p,d){
  const weekend=[0,6].includes(new Date(d+'T00:00:00Z').getUTCDay()),lunch=weekend?840:780;
@@ -137,15 +137,17 @@ function period(r,now){
  const tm=q=>String(Math.floor(q/60)%24).padStart(2,'0')+':'+String(q%60).padStart(2,'0');
  const counts=r.slots, excluded=(counts?.[-1]?.[1]||0)+(counts?.[-2]?.[1]||0);
  return summary(r)+top+header('Clock3','내 운영 구간')+
+ hint('배뷰 본앱의 완료 기록입니다. '+(r.platform==='coupang'?'쿠팡 지사 처리 물량':'배민 지사 완료 건수')+'과 다를 수 있어요.')+
  '<div class="rb-stages rb-headers"><div>시간대</div><div>오늘 완료</div><div>주간 완료</div></div>'+
  slots(r.platform,dayKey(now)).map(([label,start,end],i)=>{
   const c=counts?.[i]||[0,0];
   return '<div class="rb-stages '+(start<=m&&m<end?'rb-now':'')+'"><div>'+label+'<span>'+tm(start)+'–'+tm(end)+'</span></div><b>'+(counts?fmt(c[0])+'건':'—')+'</b><b>'+(counts?fmt(c[1])+'건':'—')+'</b></div>';
- }).join('')+hint((counts?'':'개인 완료 기록 미확인 · ')+'배뷰 완료 시각 기준<br>수요일 06시부터 집계하며 지사 시간표와 다를 수 있어요.'+(excluded?'<br>완료 시각 미확인 또는 구간 외 '+fmt(excluded)+'건 제외':''));
+ }).join('')+hint((counts?'':'개인 완료 기록 미확인 · ')+'배뷰 완료 시각 기준<br>매주 수요일 06시부터 집계해요.'+(excluded?'<br>이번 주 완료 시각 미확인 또는 구간 외 '+fmt(excluded)+'건 제외':''));
 }
-function payment(weeks,i){
+function payment(weeks,i,registered=[]){
  if(!weeks)return blank('정산 조회 대기','새로고침을 눌러 정산 내역을 확인해 주세요.','Wallet');
  const w=weeks[i];
+ if(!w && registered.length===1 && registered[0]==='coupang')return blank('조회 가능한 정산 내역이 없어요.','소속사 정산 명단에 연결된 확정 내역만 표시돼요. 연결 상태는 소속사에 확인해 주세요.','Wallet');
  if(!w)return blank('아직 등록된 개인 정산 내역이 없어요.','소속사가 정산을 등록하면 지급일과 정산 항목을 확인할 수 있어요.','Wallet');
  const paid=w.status==='paid';
  return '<div class="rb-row rb-date">'+btn('previous',ico('ChevronLeft'),'','aria-label="이전 정산 주" '+(i+1>=weeks.length?'disabled':''))+stamp(w.periodStart)+' – '+stamp(w.periodEnd)+btn('next',ico('ChevronRight'),'','aria-label="다음 정산 주" '+(!i?'disabled':''))+'</div>'+
@@ -229,7 +231,7 @@ function paint(){
  const title='<div class="rb-title">'+titles[screen]+(screen==='agency'?'':btn('agency',esc(agency.name)+ico('ChevronDown')))+'</div>';
  if(r&&['stats','period'].includes(screen))shell.dataset.platform=tint(r.platform);
  let content;
- if(screen==='pay')content=payment(weeks,week);
+ if(screen==='pay')content=payment(weeks,week,dash?.registered);
  else if(screen==='agency')content=agencyPage(agency,rows);
  else if(!rows.length)content=blank('개인 집계 대기',dash?'확인된 등록 정보가 들어오면 실적이 표시돼요.':'연결 상태를 확인하고 새로고침해 주세요.');
  else if(screen==='period')content=picker(rows,current,false)+period(r,now);
