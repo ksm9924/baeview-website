@@ -164,6 +164,8 @@ function agencyPage(agency,rows){
 const shell=document.querySelector('.rb-shell'),body=document.querySelector('.rb-display'),tabs=document.getElementById('tabs'),alertBox=document.getElementById('alert'),reload=document.getElementById('reload');
 const base='https://zjzidagcbhaddhjenbtd.supabase.co/functions/v1/baeview-partner-rider-portal-v1/v2/rider/';
 const titles={stats:'내 실적',period:'운영 구간',pay:'정산 내역',agency:'내 소속사'};
+// Route only. Session and branch authority stay with the rider portal.
+let openPay=window.location?.search==='?view=settlements';
 let stage='starting',screen='stats',focus='all',last='',agency=null,choices=[],dash=null,weeks=null,week=0,note='',busy=false,seq=0;
 let mobile='',resendAt=0,confirmed=false,refreshTimer,expiryTimer,retryTimer,controller=null,started=0,wall=0;
 function clock(){return dash?.platformVerificationServerNow?dash.platformVerificationServerNow+Math.max(Date.now()-wall,performance.now()-started,0):Date.now()}
@@ -294,6 +296,10 @@ async function settlements(id){
  const result=await call('self/settlements');if(seq!==id||a!==agency)return;
  if(!a||a.id!==result.agencyId||!Array.isArray(result.weeks))throw {id:'changed'};
  const current=weeks?.[week]?.periodStart;
+ if(openPay){
+  openPay=false;
+  try{window.history?.replaceState(null,'',window.location.pathname)}catch{}
+ }
  weeks=result.weeks;week=Math.max(0,weeks.findIndex(w=>w.periodStart===current));
 }
 async function openAgency(id,a,selected){
@@ -302,7 +308,7 @@ async function openAgency(id,a,selected){
   const reply=await call('auth/select-branch',{branchId:a.id});if(id!==seq)return;
   if(reply.status!=='active'||reply.branchId!==a.id)throw {id:'changed'};
  }
- agency=a;screen='stats';focus='all';last='';dash=null;weeks=null;week=0;note='';stage='active';
+ agency=a;screen=openPay?'pay':'stats';focus='all';last='';dash=null;weeks=null;week=0;note='';stage='active';
  body.innerHTML=wait();tabs.hidden=true;
  await load(id);
 }
@@ -311,7 +317,7 @@ async function branches(id,selected='',explicit=false){
  const {branches:b}=await call('auth/branches');if(id!==seq)return;
  if(!Array.isArray(b)||b.length===0||b.some(a=>typeof a.name!=='string'||typeof a.id!=='string'))throw {id:'changed'};
  choices=b;stage='choose';
- const linked=choices.find(a=>a.id===selected);
+ const linked=openPay&&choices.length>1?null:choices.find(a=>a.id===selected);
  if(!explicit&&(linked||choices.length===1))await openAgency(id,linked||choices[0],!!linked);else paint();
 }
 async function start(id){
@@ -346,7 +352,7 @@ function go(id){
  notify();note='';
  if(id==='change'){reset();return}
  if(id==='resend'&&stage==='code'&&mobile&&Date.now()>=resendAt){run('send',n=>send(n,mobile));return}
- if(id==='logout'){run('logout',async n=>{forget();stage='starting';paint();await call('auth/logout',{});if(n===seq)reset()});return}
+ if(id==='logout'){openPay=false;run('logout',async n=>{forget();stage='starting';paint();await call('auth/logout',{});if(n===seq)reset()});return}
  if(id==='choose'){run('choose',n=>branches(n,'',true));return}
  if(id.startsWith('pick-')&&stage==='choose'){run('pick',n=>openAgency(n,choices[Number(id.slice(5))],false));return}
  if(stage!=='active')return;
