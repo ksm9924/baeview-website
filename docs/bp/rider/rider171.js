@@ -207,25 +207,86 @@ if(frame){
 }
 // Route only. Session and branch authority stay with the rider portal.
 let openPay=window.location?.search==='?view=settlements';
+function clearShortcut(){
+ const pending=openPay;
+ openPay=false;
+ if(pending||window.location?.search==='?view=settlements'){
+  try{window.history?.replaceState(null,'',window.location.pathname)}catch{}
+ }
+}
+// The normal portal sends the agency ID on the envelope only. If an item also
+// carries an agency ID it must agree. Row ownership is enforced by the server.
+function validRows(rows,id){
+ return Array.isArray(rows)&&rows.every(r=>r&&typeof r==='object'&&!Array.isArray(r)&&
+   (!Object.hasOwn(r,'agencyId')||r.agencyId===id));
+}
+let checking='',deferredCheck='';
+// Pinned only in this page. Agency selection and suspension keep the pin.
+let sessionView='',branchScope='',changes;
+try{if(window.BroadcastChannel)changes=new window.BroadcastChannel('baeview.rider.auth.v1')}catch{}
+function informPeers(kind='recheck'){
+ // Signals carry neither account identifiers nor session comparison values.
+ try{changes?.postMessage(kind)}catch{}
+}
+function peerChange(kind){
+ if(kind==='recheck'&&(sessionView||checking||deferredCheck)){
+  clearShortcut();reset();notify('다른 창에서 인증 상태가 바뀌었어요. 다시 확인해 주세요.');
+ }else if(kind==='branch'&&sessionView&&stage==='active'){
+  ++seq;controller?.abort();controller=null;busy=false;branchScope='';
+  run('choose',n=>branches(n,'',true));
+ }
+}
+if(changes)changes.onmessage=e=>peerChange(e.data);
+// Browsers without BroadcastChannel revalidate on focus as well as visibility changes.
+if(!changes)window.addEventListener('focus',()=>{
+ if(document.hidden||busy||(stage!=='active'&&stage!=='choose'))return;
+ suspend();resume();
+});
 let stage='starting',screen='stats',focus='all',last='',agency=null,choices=[],dash=null,weeks=null,week=0,note='',busy=false,seq=0;
 let mobile='',resendAt=0,confirmed=false,refreshTimer,expiryTimer,retryTimer,controller=null,started=0,wall=0;
 function clock(){return dash?.platformVerificationServerNow?dash.platformVerificationServerNow+Math.max(Date.now()-wall,performance.now()-started,0):Date.now()}
 function notify(msg=''){alertBox.textContent=msg;alertBox.hidden=!msg}
 function forget(){
  part=0;
+ checking=deferredCheck='';
  clearTimeout(refreshTimer);clearTimeout(expiryTimer);clearInterval(retryTimer);
  note='';agency=null;dash=null;weeks=null;week=0;focus='all';last='';screen='stats';choices=[];mobile='';confirmed=false;
 }
 function reset(){
+ sessionView=branchScope='';
  ++seq;controller?.abort();controller=null;busy=false;forget();stage='phone';notify();paint();
 }
 async function call(path,data){
+ const requestSeq=seq;
+ const establish=path==='auth/session'||path==='auth/verify-code';
+ const reading=path.startsWith('self/');
+ const scoped=establish||path==='auth/branches'||path==='auth/select-branch'||path.startsWith('self/');
+ if((!establish&&scoped&&!sessionView)||(reading&&!branchScope))throw {id:'changed'};
  const own=controller=new AbortController(),timer=setTimeout(()=>own.abort(),12500);
  try{
    const headers={'X-Baeview-Request':'1'};if(data)headers['Content-Type']='application/json';
+   if(sessionView&&(scoped||path==='auth/logout'))headers['X-Baeview-View']=sessionView;
+   if(reading)headers['X-Baeview-Scope']=branchScope;
    const res=await fetch(base+path,{method:data?'POST':'GET',credentials:'include',cache:'no-store',mode:'cors',referrerPolicy:'no-referrer',redirect:'error',headers,body:data?JSON.stringify(data):undefined,signal:own.signal});
+   if(!res.ok){
+    // An expired session must be cleared before a slow error body can race navigation.
+    if((res.status===401||res.status===403)&&path!=='auth/verify-code')throw {status:res.status};
+    let error;
+    try{error=(await res.json())?.error}catch{}
+    throw Object.assign(new Error('request'),{id:error,status:res.status});
+   }
    const result=await res.json();
-   if(!res.ok)throw Object.assign(new Error('request'),{id:result.error,status:res.status});
+   if(requestSeq!==seq)throw {id:'changed'};
+   if(scoped){
+    const received=res.headers?.get('X-Baeview-View');
+    if(!/^[a-f0-9]{64}$/.test(received||'')||(sessionView&&received!==sessionView))throw {id:'changed'};
+    if(reading||path==='auth/select-branch'||(path==='auth/session'&&result?.status==='active')){
+     const scope=res.headers?.get('X-Baeview-Scope');
+     if(!/^[a-f0-9]{64}$/.test(scope||'')||(reading&&scope!==branchScope))throw {id:'changed'};
+     if(!reading)branchScope=scope;
+    }else if(establish)branchScope='';
+    if(establish)sessionView=received;
+   }
    return result;
  }finally{clearTimeout(timer);if(controller===own)controller=null}
 }
@@ -311,10 +372,10 @@ async function run(kind,work){
  try{await work(id)}
  catch(e){
    if(id!==seq)return;
-   if(e.status===401&&e.id!=='invalid_code'){
+   if(e.status===401&&!(kind==='verify'&&stage==='code'&&e.id==='invalid_code')){
      reset();if(kind!=='start'&&kind!=='resume')notify('로그인이 만료됐어요. 휴대전화를 다시 인증해 주세요.');return;
    }
-   if(e.id==='changed'||e.status===403&&stage==='active'){
+   if(e.id==='changed'||e.status===403&&(stage==='active'||stage==='choose'||confirmed)){
     reset();notify('소속사 연결이 변경됐어요. 다시 인증해 주세요.');return;
    }
    if(stage==='starting'){stage=confirmed?'choose':'phone';paint()}
@@ -330,7 +391,11 @@ async function load(id){
  const at=performance.now(), start=Date.now();
  const result=await call('self/dashboard');
  if(seq!==id||a!==agency)return;
- if(result.version!==171||result.agencyId!==a.id||!Array.isArray(result.platforms)||!Array.isArray(result.registered))throw {id:'changed'};
+ if(result?.version!==171||result.agencyId!==a.id||!validRows(result.platforms,a.id)||!Array.isArray(result.registered))throw {id:'changed'};
+ if(screen==='pay'&&dash&&
+    (result.registered.length!==dash.registered.length||dash.registered.some(p=>!result.registered.includes(p)))){
+  weeks=null;week=0;part=0;body.innerHTML=wait();
+ }
  started=at;wall=start;dash=result;
  if(!result.registered.includes('coupang'))note='';
  if(!result.registered.includes(last))last=result.registered[0]||'';
@@ -340,19 +405,17 @@ async function load(id){
 async function settlements(id){
  const a=agency;
  const result=await call('self/settlements');if(seq!==id||a!==agency)return;
- if(!a||a.id!==result.agencyId||!Array.isArray(result.weeks))throw {id:'changed'};
+ if(!a||a.id!==result?.agencyId||!validRows(result.weeks,a.id))throw {id:'changed'};
  const current=weeks?.[week]?.periodStart;
- if(openPay){
-  openPay=false;
-  try{window.history?.replaceState(null,'',window.location.pathname)}catch{}
- }
+ if(openPay)clearShortcut();
  weeks=result.weeks;week=Math.max(0,weeks.findIndex(w=>w.periodStart===current));
 }
-async function openAgency(id,a,selected){
+async function openAgency(id,a,selected,manual=false){
  if(!a||!choices.includes(a))return;
  if(!selected){
   const reply=await call('auth/select-branch',{branchId:a.id});if(id!==seq)return;
-  if(reply.status!=='active'||reply.branchId!==a.id)throw {id:'changed'};
+  if(reply?.status!=='active'||reply.branchId!==a.id)throw {id:'changed'};
+  if(manual)informPeers('branch');
  }
  agency=a;screen=openPay?'pay':'stats';focus='all';last='';dash=null;weeks=null;week=0;note='';stage='active';
  body.innerHTML=wait();tabs.hidden=true;
@@ -360,14 +423,21 @@ async function openAgency(id,a,selected){
 }
 async function branches(id,selected='',explicit=false){
  clearTimeout(refreshTimer);clearTimeout(expiryTimer);forget();confirmed=true;stage='starting';paint();
+ checking=explicit?'choose':'start';
+ if(document.hidden)return suspend();
  const {branches:b}=await call('auth/branches');if(id!==seq)return;
- if(!Array.isArray(b)||b.length===0||b.some(a=>typeof a.name!=='string'||typeof a.id!=='string'))throw {id:'changed'};
+ checking='';
+ if(!Array.isArray(b)||!b.length||b.some(a=>typeof a?.name!=='string'||!a.name.trim()||
+    typeof a.id!=='string'||!a.id.trim())||new Set(b.map(a=>a.id)).size!==b.length)throw {id:'changed'};
  choices=b;stage='choose';
  const linked=openPay&&choices.length>1?null:choices.find(a=>a.id===selected);
  if(!explicit&&(linked||choices.length===1))await openAgency(id,linked||choices[0],!!linked);else paint();
 }
 async function start(id){
+ checking='start';
+ if(document.hidden)return suspend();
  const s=await call('auth/session');if(seq!==id)return;
+ checking='';
  if(!['active','choose_branch'].includes(s.status))throw {id:'changed'};
  await branches(id,s.status==='active'?s.branchId:'');
 }
@@ -389,7 +459,7 @@ body.addEventListener('submit',e=>{
  if(stage==='phone'&&/^010[0-9]{8}$/.test(v))run('send',id=>send(id,v));
  else if(stage==='code'&&mobile&&/^[0-9]{6}$/.test(v))run('verify',async id=>{
   const r=await call('auth/verify-code',{phone:mobile,code:v});if(id!==seq||!r.ok)return;
-  mobile='';await branches(id);
+  informPeers();mobile='';await branches(id);
  });
 });
 function go(id){
@@ -402,15 +472,15 @@ function go(id){
  notify();note='';
  if(id==='change'){reset();return}
  if(id==='resend'&&stage==='code'&&mobile&&Date.now()>=resendAt){run('send',n=>send(n,mobile));return}
- if(id==='logout'){openPay=false;run('logout',async n=>{forget();stage='starting';paint();await call('auth/logout',{});if(n===seq)reset()});return}
+ if(id==='logout'){clearShortcut();run('logout',async n=>{forget();stage='starting';paint();await call('auth/logout',{});if(n===seq){informPeers();reset()}});return}
  if(id==='choose'){run('choose',n=>branches(n,'',true));return}
- if(id.startsWith('pick-')&&stage==='choose'){run('pick',n=>openAgency(n,choices[Number(id.slice(5))],false));return}
+ if(id.startsWith('pick-')&&stage==='choose'){run('pick',n=>openAgency(n,choices[Number(id.slice(5))],false,true));return}
  if(stage!=='active')return;
  if(id==='refresh'){run('refresh',load);return}
  if(Object.hasOwn(titles,id)||id.startsWith('select-')||id.startsWith('branch-'))part=0;
  if(Object.hasOwn(titles,id)){
    screen=id;
-   if(id==='pay'){week=0;weeks=null;body.innerHTML=wait();run('pay',async n=>{await settlements(n);if(n===seq)paint()});return}
+   if(id==='pay'){week=0;weeks=null;body.innerHTML=wait();run('pay',load);return}
  }else if(id.startsWith('select-')||id.startsWith('branch-')){
    const p=id.slice(7),allowed=dash?.registered||[];
    if(!allowed.includes(p)&&!(p==='all'&&allowed.length===2&&screen==='stats'))return;
@@ -429,18 +499,23 @@ function go(id){
 shell.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(b&&!b.disabled)go(b.dataset.do)});
 reload.addEventListener('click',()=>go('refresh'));
 function suspend(){
- if(stage!=='active'&&stage!=='choose')return;
+ if(stage==='starting'&&checking){
+  deferredCheck=checking;checking='';
+ }else if(stage!=='active'&&stage!=='choose')return;
  if(heading){heading.textContent='';heading.hidden=true}shell.dataset.menu='';
  ++seq;controller?.abort();busy=false;clearTimeout(refreshTimer);clearTimeout(expiryTimer);
  dash=null;weeks=null;note='';body.innerHTML=wait();tabs.hidden=true;reload.hidden=true;
 }
-document.addEventListener('visibilitychange',()=>{
- if(document.hidden)suspend();
- else if(!busy&&stage==='active')run('resume',load);
- else if(!busy&&stage==='choose')run('choose',id=>branches(id,'',true));
-});
+function resume(){
+ if(document.hidden||busy)return;
+ const pending=deferredCheck;deferredCheck='';
+ if(pending==='start')run('resume',start);
+ else if(pending==='choose'||stage==='choose')run('choose',id=>branches(id,'',true));
+ else if(stage==='active')run('resume',load);
+}
+document.addEventListener('visibilitychange',()=>document.hidden?suspend():resume());
 window.addEventListener('pagehide',suspend);
-window.addEventListener('pageshow',e=>{if(e.persisted&&!busy&&stage==='active')run('resume',load)});
+window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
 run('start',start);
 
 })();
