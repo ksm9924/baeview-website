@@ -90,6 +90,10 @@ const prov=r=>'<div class="rb-row rb-provider"><b class="rb-'+tint(r.platform)+'
 const observed=r=>r.blocked?'연결 확인 중':r.state==='missing'?'집계 대기':kst(Date.parse(r.observedAt))+(r.state==='stale'?' 마지막 확인':' 집계');
 const summary=r=>'<div class="rb-spread rb-top">'+prov(r)+'<span class="'+(r.state==='stale'?'rb-banner':'rb-faint')+'">'+observed(r)+'</span></div>';
 const picker=(rows,focus,all)=>rows.length!==2?'':'<div class="rb-pick" role="group" aria-label="플랫폼">'+(all?['all']:[]).concat(rows.map(r=>r.platform)).map(p=>btn('select-'+p,ko(p)||'합산','','data-focus="'+tint(p)+'" aria-pressed="'+(p===focus)+'"')).join('')+'</div>';
+// Keep both sections visible unless the measured viewport requires a switch.
+const pair=(a,first,b,second)=>'<div class="rb-partswitch" role="group" aria-label="세부 항목" hidden>'+
+ btn('part-0',a,'','aria-pressed="true"')+btn('part-1',b,'','aria-pressed="false"')+
+ '</div><div class="rb-panes"><section class="rb-first">'+first+'</section><section class="rb-last">'+second+'</section></div>';
 function dashboard(r,note){
  const cp=r.platform==='coupang',q=r.weekRate;
  const actions=cp?rect(btn('return',ico('CornerDownLeft')+'복귀배차 접수','rb-centered')+btn('support',ico('Headset')+'취소요청','rb-centered')):
@@ -97,28 +101,29 @@ function dashboard(r,note){
  const detail=note==='return'?'<div class="rb-alert">복귀배차는 안드로이드 배뷰 본앱에서 접수할 수 있어요.'+hint('BV파트너에서 복귀배차 접수를 선택해 주세요.')+btn('close','닫기')+'</div>':
    note==='support'?'<div class="rb-alert">배정 취소 상담을 열까요?'+hint('상담을 여는 것만으로 배정이 취소되지는 않아요.')+rect(btn('close','닫기')+'<a href="'+CANCEL_URL+'" target="_blank" rel="noreferrer noopener">상담 열기 ↗</a>')+'</div>':'';
  if(r.blocked)return summary(r)+blank('소속사 연결 확인 중','지사 연결을 확인하면 내 실적이 표시돼요. 잠시 뒤 다시 조회해 주세요.','CloudOff');
+ if(cp&&detail)return summary(r)+detail;
  const dayRate=r.rejectionRate==null&&r.rejectionRateUpper!=null?'최대 '+rate(r.rejectionRateUpper)+'<span class="rb-tiny">취소 물량 미확인</span>':rate(r.rejectionRate);
- return summary(r)+(r.state==='stale'?'<div class="rb-banner">갱신 지연 · 마지막으로 확인한 오늘 실적입니다.</div>':'')+
+ return summary(r)+pair('실적·단가',(r.state==='stale'?'<div class="rb-banner">갱신 지연 · 마지막으로 확인한 오늘 실적입니다.</div>':'')+
    (r.state==='missing'?blank('개인 집계 대기','지사에서 확인된 개인 실적이 들어오면 표시돼요.'):
      bands([cp?'오늘 처리 물량':'오늘 완료','이번 주','이번 달'],[{value:r.completed},r.week,r.month]))+
    line('Route','지사 단가 · 이동 1km당',won(r.unitWon),'rb-'+tint(r.platform))+
    line('CircleSlash',cp?'오늘 거절·미응답률':'오늘 거절률',dayRate)+
-   line('Percent','이번 주 거절률',(q?.upper?'최대 ':'')+rate(q?.value)+(q?.partial||q?.upper?'<span class="rb-tiny">일부 집계</span>':''))+
-   header('Trophy','우리 지사 내 순위','rb-gold')+bands(['일간','주간','월간'],[r.ranks?.daily,r.ranks?.weekly,r.ranks?.monthly],true)+
-   actions+(cp?detail:'');
+   line('Percent','이번 주 거절률',(q?.upper?'최대 ':'')+rate(q?.value)+(q?.partial||q?.upper?'<span class="rb-tiny">일부 집계</span>':'')),
+   cp?'순위·요청':'순위·구간',header('Trophy','우리 지사 내 순위','rb-gold')+bands(['일간','주간','월간'],[r.ranks?.daily,r.ranks?.weekly,r.ranks?.monthly],true)+
+   actions);
 }
 function total(rows){
  const ok=rows.filter(r=>!r.blocked&&Number.isFinite(r.completed));
  const n=ok.reduce((s,r)=>s+r.completed,0);
  const sumIfAll=k=>rows.every(r=>Number.isFinite(r[k]?.value))?fmt(rows.reduce((s,r)=>s+r[k].value,0))+'건'+(rows.some(r=>r[k].partial)?' (일부)':''):'미확인';
  const bm=ok.find(r=>r.platform==='baemin')?.completed, share=n>0?Math.round(bm/n*100):0;
- return '<div class="rb-panel"><div>'+(ok.length===2?'오늘 합산':'오늘 확인 실적')+'</div><div class="rb-amount">'+(ok.length?fmt(n)+'<small>건</small>':'집계 대기')+'</div>'+
+ return pair('합산','<div class="rb-panel rb-total"><div>'+(ok.length===2?'오늘 합산':'오늘 확인 실적')+'</div><div class="rb-amount">'+(ok.length?fmt(n)+'<small>건</small>':'집계 대기')+'</div>'+
  (ok.length===2&&n>0?bar(bm,n,'배민 완료 비중','rb-parts')+'<div class="rb-spread"><b class="rb-b">배민 '+share+'%</b><b class="rb-c">쿠팡 '+(100-share)+'%</b></div>':'')+
  (ok.length===1?hint('확인된 '+ko(ok[0].platform)+' 수치만 표시했어요.'):'')+
  (ok.some(r=>r.state==='stale')?'<div class="rb-banner">갱신 지연 · 마지막 확인 실적 포함</div>':'')+
- '<div class="rb-row rb-period-sum"><span>이번 주 <b>'+sumIfAll('week')+'</b></span><span>이번 달 <b>'+sumIfAll('month')+'</b></span></div></div>'+
+ '<div class="rb-row rb-period-sum"><span>이번 주 <b>'+sumIfAll('week')+'</b></span><span>이번 달 <b>'+sumIfAll('month')+'</b></span></div></div>','지사별',
  rows.map(r=>btn('select-'+r.platform,'<div class="rb-spread">'+prov(r)+'<strong class="rb-centered">'+(Number.isFinite(r.completed)?fmt(r.completed)+'건':'미확인')+ico('ChevronRight')+'</strong></div><div class="rb-spread rb-second"><span>지사 단가 · 이동 1km당</span><b class="rb-'+tint(r.platform)+'">'+won(r.unitWon)+'</b></div><div class="rb-faint">'+observed(r)+'</div>','rb-provider-link')).join('')+
- hint(ok.length===2?'배민 완료 건수와 쿠팡 처리 물량을 더한 실적입니다.':'두 지사의 실적이 모두 확인되면 합계를 표시해요.');
+ hint(ok.length===2?'배민 완료 건수와 쿠팡 처리 물량을 더한 실적입니다.':'두 지사의 실적이 모두 확인되면 합계를 표시해요.'));
 }
 function slots(p,d){
  const weekend=[0,6].includes(new Date(d+'T00:00:00Z').getUTCDay()),lunch=weekend?840:780;
@@ -130,19 +135,19 @@ function period(r,now){
  const ratio=v?100*v.completed/v.target:0;
  const pct=ratio<100&&ratio>=99.5?99:Math.round(ratio);
  const eligible=v&&now>=v.startsAt&&now<v.endsAt&&gap>=0&&gap<=900000;
- const top=eligible?'<div class="rb-panel"><div class="rb-row">'+ico('Target')+'우리 지사 현재 구간</div><div class="rb-spread rb-time-row"><span>'+esc(v.label)+'</span><span class="rb-faint">'+kst(v.startsAt)+'–'+kst(v.endsAt)+'</span></div>'+
-  '<div class="rb-spread"><b class="rb-zoom">'+fmt(v.completed)+' / '+fmt(v.target)+'건</b><b class="rb-b rb-zoom">'+pct+'%</b></div>'+bar(v.completed,v.target,'지사 목표 달성률')+
-  '<b>'+(v.completed>=v.target?'목표 달성':'남은 '+fmt(v.target-v.completed)+'건')+'</b>'+(gap>=180000?'<div class="rb-banner">갱신 지연 · '+kst(v.observedAt)+' 마지막 확인</div>':'')+'</div>':blank('우리 지사 현재 구간','현재 구간의 목표가 확인되면 표시돼요.','Target');
+ const top=eligible?'<div class="rb-panel rb-goal"><div class="rb-spread rb-time-row"><span class="rb-row">'+ico('Target')+'지사 · '+esc(v.label)+'</span><span class="rb-faint">'+kst(v.startsAt)+'–'+kst(v.endsAt)+'</span></div>'+
+  '<div class="rb-spread rb-progress"><b class="rb-zoom">'+fmt(v.completed)+' / '+fmt(v.target)+'건</b><b class="rb-b rb-zoom">'+pct+'%</b></div>'+bar(v.completed,v.target,'지사 목표 달성률')+
+  '<b class="rb-remaining">'+(v.completed>=v.target?'목표 달성':'남은 '+fmt(v.target-v.completed)+'건')+'</b>'+(gap>=180000?'<div class="rb-banner">갱신 지연 · '+kst(v.observedAt)+' 마지막 확인</div>':'')+'</div>':blank('우리 지사 현재 구간','현재 구간의 목표가 확인되면 표시돼요.','Target');
  const t=new Date(now+32400000),h=t.getUTCHours(),m=(h<6?h+24:h)*60+t.getUTCMinutes();
  const tm=q=>String(Math.floor(q/60)%24).padStart(2,'0')+':'+String(q%60).padStart(2,'0');
  const counts=r.slots, excluded=(counts?.[-1]?.[1]||0)+(counts?.[-2]?.[1]||0);
- return summary(r)+top+header('Clock3','내 운영 구간')+
- hint('배뷰 본앱의 완료 기록입니다. '+(r.platform==='coupang'?'쿠팡 지사 처리 물량':'배민 지사 완료 건수')+'과 다를 수 있어요.')+
+ return summary(r)+pair('지사 목표',top,'내 구간',
+ '<div class="rb-spread rb-slot-title">'+header('Clock3','내 운영 구간')+'<span class="rb-faint">배뷰 본앱 · 수요일 06시부터</span></div>'+
  '<div class="rb-stages rb-headers"><div>시간대</div><div>오늘 완료</div><div>주간 완료</div></div>'+
  slots(r.platform,dayKey(now)).map(([label,start,end],i)=>{
   const c=counts?.[i]||[0,0];
   return '<div class="rb-stages '+(start<=m&&m<end?'rb-now':'')+'"><div>'+label+'<span>'+tm(start)+'–'+tm(end)+'</span></div><b>'+(counts?fmt(c[0])+'건':'—')+'</b><b>'+(counts?fmt(c[1])+'건':'—')+'</b></div>';
- }).join('')+hint((counts?'':'개인 완료 기록 미확인 · ')+'배뷰 완료 시각 기준<br>매주 수요일 06시부터 집계해요.'+(excluded?'<br>이번 주 완료 시각 미확인 또는 구간 외 '+fmt(excluded)+'건 제외':''));
+ }).join('')+hint((counts?'':'개인 완료 기록 미확인 · ')+'본앱 완료 기준 · '+(r.platform==='coupang'?'쿠팡 지사 처리 물량':'배민 지사 완료 건수')+'과 다를 수 있어요.'+(excluded?'<br>이번 주 시각 미확인·구간 외 '+fmt(excluded)+'건 제외':'')));
 }
 function payment(weeks,i,registered=[]){
  if(!weeks)return blank('정산 조회 대기','새로고침을 눌러 정산 내역을 확인해 주세요.','Wallet');
@@ -151,19 +156,55 @@ function payment(weeks,i,registered=[]){
  if(!w)return blank('아직 등록된 개인 정산 내역이 없어요.','소속사가 정산을 등록하면 지급일과 정산 항목을 확인할 수 있어요.','Wallet');
  const paid=w.status==='paid';
  return '<div class="rb-row rb-date">'+btn('previous',ico('ChevronLeft'),'','aria-label="이전 정산 주" '+(i+1>=weeks.length?'disabled':''))+stamp(w.periodStart)+' – '+stamp(w.periodEnd)+btn('next',ico('ChevronRight'),'','aria-label="다음 정산 주" '+(!i?'disabled':''))+'</div>'+
- '<div class="rb-panel"><div>'+(paid?'실제 입금액':'입금 예정액')+'</div><div class="rb-amount">'+won(w.amount)+'</div><div class="rb-row rb-b">'+ico(paid?'CircleCheck':'CalendarDays')+stamp(w.payoutDate)+(paid?' 지급 완료':' 입금 예정')+'</div></div>'+
- header('ReceiptText','정산 상세')+line('Bike','배달료',won(w.basePay))+line('Plus','추가 지급',(Number.isSafeInteger(w.additions)?'+':'')+won(w.additions),'rb-b')+line('Minus','공제',(Number.isSafeInteger(w.deductions)?'−':'')+won(w.deductions),'rb-cut');
+ pair('입금 내역','<div class="rb-panel rb-pay"><div>'+(paid?'실제 입금액':'입금 예정액')+'</div><div class="rb-amount">'+won(w.amount)+'</div><div class="rb-row rb-b">'+ico(paid?'CircleCheck':'CalendarDays')+stamp(w.payoutDate)+(paid?' 지급 완료':' 입금 예정')+'</div></div>','정산 상세',
+ header('ReceiptText','정산 상세')+line('Bike','배달료',won(w.basePay))+line('Plus','추가 지급',(Number.isSafeInteger(w.additions)?'+':'')+won(w.additions),'rb-b')+line('Minus','공제',(Number.isSafeInteger(w.deductions)?'−':'')+won(w.deductions),'rb-cut'));
 }
 function agencyPage(agency,rows){
- return '<div class="rb-panel rb-company">'+ico('Building2')+'<div class="rb-amount">'+esc(agency.name)+'</div><div class="rb-centered">'+ico('ShieldCheck')+'휴대전화 인증 완료</div></div>'+
- (rows.length?header('Link2','등록 지사')+rows.map(r=>btn('branch-'+r.platform,'<div class="rb-spread">'+prov(r)+'<span class="rb-centered rb-faint">'+(r.blocked?'확인 중':'연결됨')+ico('ChevronRight')+'</span></div>','rb-provider-link')).join(''):hint('확인된 플랫폼을 기다리고 있어요.'))+
+ return pair('등록 지사','<div class="rb-panel rb-company">'+ico('Building2')+'<div class="rb-amount">'+esc(agency.name)+'</div><div class="rb-centered">'+ico('ShieldCheck')+'휴대전화 인증 완료</div></div>'+
+ (rows.length?header('Link2','등록 지사')+rows.map(r=>btn('branch-'+r.platform,'<div class="rb-spread">'+prov(r)+'<span class="rb-centered rb-faint">'+(r.blocked?'확인 중':'연결됨')+ico('ChevronRight')+'</span></div>','rb-provider-link')).join(''):hint('확인된 플랫폼을 기다리고 있어요.')),'소속 관리',
  rect(btn('stats','내 실적 보기'+ico('ArrowRight'),'rb-centered rb-primary'))+
- rect(btn('choose','소속사 변경')+btn('logout','라이더 로그아웃'))+'<div class="rb-tools rb-spread">'+link+'</div>';
+ rect(btn('choose','소속사 변경')+btn('logout','라이더 로그아웃'))+'<div class="rb-tools rb-spread">'+link+'</div>');
 }
 
 const shell=document.querySelector('.rb-shell'),body=document.querySelector('.rb-display'),tabs=document.getElementById('tabs'),alertBox=document.getElementById('alert'),reload=document.getElementById('reload');
 const base='https://zjzidagcbhaddhjenbtd.supabase.co/functions/v1/baeview-partner-rider-portal-v1/v2/rider/';
 const titles={stats:'내 실적',period:'운영 구간',pay:'정산 내역',agency:'내 소속사'};
+const heading=document.getElementById('current'),frame=document.getElementById('bv-rider-29');
+let part=0,fitFrame=0;
+function showPart(n){
+ const group=body.querySelector('.rb-partswitch'),panes=body.querySelector('.rb-panes');
+ if(!group||group.hidden||!panes)return;
+ part=n;
+ for(let i=0;i<2;i++){
+   group.children[i].setAttribute('aria-pressed',String(i===part));
+   panes.children[i].hidden=i!==part;
+ }
+}
+function fitView(){
+ fitFrame=0;
+ if(!frame||!frame.clientHeight||document.hidden||stage!=='active'||tabs.hidden)return;
+ const group=body.querySelector('.rb-partswitch'),panes=body.querySelector('.rb-panes');
+ if(group&&panes){
+   group.hidden=true;
+   for(const section of panes.children)section.hidden=false;
+ }
+ // Measure the complete flow, safe insets and footer included. Never crop the document.
+ for(const mode of ['normal','compact','small']){
+   shell.dataset.density=mode;
+   if(shell.offsetHeight<=frame.clientHeight)return;
+ }
+ if(!group||!panes)return;
+ group.hidden=false;
+ showPart(part);
+}
+function requestFit(){
+ if(frame&&!fitFrame)fitFrame=window.requestAnimationFrame(fitView);
+}
+if(frame){
+ window.addEventListener('resize',requestFit);
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(requestFit).observe(frame);
+ document.fonts?.ready.then(requestFit);
+}
 // Route only. Session and branch authority stay with the rider portal.
 let openPay=window.location?.search==='?view=settlements';
 let stage='starting',screen='stats',focus='all',last='',agency=null,choices=[],dash=null,weeks=null,week=0,note='',busy=false,seq=0;
@@ -171,6 +212,7 @@ let mobile='',resendAt=0,confirmed=false,refreshTimer,expiryTimer,retryTimer,con
 function clock(){return dash?.platformVerificationServerNow?dash.platformVerificationServerNow+Math.max(Date.now()-wall,performance.now()-started,0):Date.now()}
 function notify(msg=''){alertBox.textContent=msg;alertBox.hidden=!msg}
 function forget(){
+ part=0;
  clearTimeout(refreshTimer);clearTimeout(expiryTimer);clearInterval(retryTimer);
  note='';agency=null;dash=null;weeks=null;week=0;focus='all';last='';screen='stats';choices=[];mobile='';confirmed=false;
 }
@@ -210,6 +252,8 @@ function signin(){
 function paint(){
  clearInterval(retryTimer);
  const inApp=stage==='active'&&agency;
+ shell.dataset.menu=inApp?screen:'';
+ if(heading){heading.hidden=!inApp;heading.textContent=''}
  tabs.hidden=!inApp;reload.hidden=!inApp||busy;
  shell.dataset.platform='b';
  if(!inApp){
@@ -230,7 +274,8 @@ function paint(){
  if(rows.length!==2||focus!=='all'&&!rows.some(r=>r.platform===focus))focus=last;
  const current=screen==='period'&&focus==='all'?last:focus;
  const r=rows.find(v=>v.platform===current);
- const title='<div class="rb-title">'+titles[screen]+(screen==='agency'?'':btn('agency',esc(agency.name)+ico('ChevronDown')))+'</div>';
+ const title='<strong>'+titles[screen]+'</strong>'+(screen==='agency'?'':btn('agency','<span>'+esc(agency.name)+'</span>'+ico('ChevronDown')));
+ if(heading)heading.innerHTML=title;
  if(r&&['stats','period'].includes(screen))shell.dataset.platform=tint(r.platform);
  let content;
  if(screen==='pay')content=payment(weeks,week,dash?.registered);
@@ -238,8 +283,9 @@ function paint(){
  else if(!rows.length)content=blank('개인 집계 대기',dash?'확인된 등록 정보가 들어오면 실적이 표시돼요.':'연결 상태를 확인하고 새로고침해 주세요.');
  else if(screen==='period')content=picker(rows,current,false)+period(r,now);
  else content=picker(rows,focus,true)+(focus==='all'&&rows.length===2?total(rows):dashboard(r,note));
- body.innerHTML=title+content;
+ body.innerHTML=content;
  tabs.innerHTML=navs.map(([id,label,icon])=>btn(id,ico(icon)+label,'',id===screen?'aria-current="page"':'')).join('');
+ requestFit();
 }
 function controls(lock){
  document.querySelectorAll('button').forEach(b=>{if(lock&&!b.disabled){b.disabled=true;b.dataset.locked='1'}else if(!lock&&b.dataset.locked){b.disabled=false;delete b.dataset.locked}});
@@ -276,7 +322,7 @@ async function run(kind,work){
    if(kind==='logout'){forget();stage='choose';paint();notify('로그아웃 확인에 실패했어요. 라이더 로그아웃을 다시 눌러 주세요.');return}
    notify(failures(e));
  }finally{
-   if(seq===id){busy=false;controls(false);reload.hidden=stage!=='active';schedule()}
+   if(seq===id){busy=false;controls(false);reload.hidden=stage!=='active';schedule();requestFit()}
  }
 }
 async function load(id){
@@ -347,6 +393,10 @@ body.addEventListener('submit',e=>{
  });
 });
 function go(id){
+ if(id==='part-0'||id==='part-1'){
+   if(stage==='active'&&!tabs.hidden)showPart(id==='part-0'?0:1);
+   return;
+ }
  if(busy&&stage!=='active')return;
  if(busy){seq++;controller?.abort();busy=false;controls(false)}
  notify();note='';
@@ -357,6 +407,7 @@ function go(id){
  if(id.startsWith('pick-')&&stage==='choose'){run('pick',n=>openAgency(n,choices[Number(id.slice(5))],false));return}
  if(stage!=='active')return;
  if(id==='refresh'){run('refresh',load);return}
+ if(Object.hasOwn(titles,id)||id.startsWith('select-')||id.startsWith('branch-'))part=0;
  if(Object.hasOwn(titles,id)){
    screen=id;
    if(id==='pay'){week=0;weeks=null;body.innerHTML=wait();run('pay',async n=>{await settlements(n);if(n===seq)paint()});return}
@@ -379,6 +430,7 @@ shell.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');i
 reload.addEventListener('click',()=>go('refresh'));
 function suspend(){
  if(stage!=='active'&&stage!=='choose')return;
+ if(heading){heading.textContent='';heading.hidden=true}shell.dataset.menu='';
  ++seq;controller?.abort();busy=false;clearTimeout(refreshTimer);clearTimeout(expiryTimer);
  dash=null;weeks=null;note='';body.innerHTML=wait();tabs.hidden=true;reload.hidden=true;
 }

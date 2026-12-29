@@ -149,3 +149,157 @@ a{color:#71eed0;text-decoration:none;display:inline-flex;align-items:center;just
 #bv-rider-29 .rb-rect button{font-size:13px}
 #bv-rider-29 .rb-line b{font-size:16px}
 }
+
+/* V172. The main frame tracks the visible viewport. Enlarged text can reflow. */
+#bv-rider-29{height:calc(100vh - env(safe-area-inset-top));height:calc(100dvh - env(safe-area-inset-top))}
+#bv-rider-29 .rb-shell{
+  min-height:100%;box-sizing:border-box;--space:10px;--edge:16px;--hit:44px;--row:8px;
+  --number:clamp(21px,6.6cqw,30px);--text:16px;--muted:13px;--leading:1.35;
+}
+#bv-rider-29 .rb-shell[data-density=compact]{
+  --space:6px;--edge:12px;--hit:40px;--row:5px;--number:clamp(19px,6.4cqw,26px);
+  --text:15px;--muted:12px;--leading:1.26;
+}
+#bv-rider-29 .rb-shell[data-density=small]{
+  --space:3px;--edge:9px;--hit:36px;--row:3px;--number:clamp(18px,6.2cqw,23px);
+  --text:14px;--muted:12px;--leading:1.2;
+}
+#bv-rider-29 .rb-shell[data-menu]:not([data-menu=""]){font-size:var(--text);line-height:var(--leading)}
+#bv-rider-29 .rb-shell[data-menu]:not([data-menu=""]) .rb-brand span{display:none}
+#bv-rider-29 .rb-head{justify-content:flex-start;gap:9px;padding:calc(var(--space) * .5) var(--edge)}
+#bv-rider-29 .rb-title{flex:1;min-width:0;font-size:calc(var(--text) + 4px);margin:0;line-height:1.2}
+#bv-rider-29 .rb-title strong{flex:none;font-weight:810}
+#bv-rider-29 .rb-title button{min-width:0;max-width:60%;padding:0;font-size:var(--text);color:var(--rb-dim)}
+#bv-rider-29 .rb-title button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bv-rider-29 #reload{display:grid;place-items:center;min-width:var(--hit);border-radius:50%;color:var(--rb-brand)}
+#bv-rider-29 #reload svg{width:20px;height:20px}
+#bv-rider-29 .rb-display{padding:var(--space) var(--edge);flex:1 0 auto;min-width:0}
+#bv-rider-29 .rb-head,#bv-rider-29 .rb-footer{flex:none}
+#bv-rider-29 .rb-footer{position:static;box-shadow:none;padding:calc(var(--space) * .5) 4px calc(var(--space) * .6 + env(safe-area-inset-bottom))}
+#bv-rider-29 .rb-footer button{gap:3px;font-size:13px}
+#bv-rider-29 .rb-footer svg{width:20px;height:20px}
+#bv-rider-29 .rb-shell[data-menu]:not([data-menu=""]) button{min-height:var(--hit)}
+#bv-rider-29 .rb-pick{padding:3px;margin:0 0 var(--space);border-radius:12px}
+#bv-rider-29 .rb-top{padding:0 0 var(--space);flex-wrap:nowrap}
+#bv-rider-29 .rb-provider{min-width:0;gap:6px;flex-wrap:nowrap}
+#bv-rider-29 .rb-provider b{flex:none;font-size:calc(var(--text) + 3px)}
+#bv-rider-29 .rb-provider span{padding-left:7px;font-size:var(--text);font-weight:650;overflow-wrap:anywhere}
+#bv-rider-29 .rb-faint,#bv-rider-29 .rb-banner{flex:none;font-size:var(--muted)}
+#bv-rider-29 .rb-hint,#bv-rider-29 .rb-banner{font-size:var(--muted);line-height:1.32;margin:0;padding:var(--row) 0}
+#bv-rider-29 .rb-top .rb-banner{padding:0}
+#bv-rider-29 .rb-panes>*{min-width:0}
+#bv-rider-29 .rb-partswitch{display:flex;gap:8px;margin-bottom:var(--space)}
+#bv-rider-29 .rb-partswitch button{flex:1;color:var(--rb-dim);font-size:14px;border-bottom:2px solid var(--rb-rule)}
+#bv-rider-29 .rb-partswitch button[aria-pressed=true]{color:var(--rb-tint);border-color:var(--rb-tint)}
+#bv-rider-29 .rb-shell .rb-panel{padding:calc(var(--row) + 4px) var(--edge);border-radius:14px}
+#bv-rider-29 .rb-split{padding:calc(var(--row) + 3px) 0;margin:0;border-radius:12px}
+#bv-rider-29 .rb-cell{font-size:calc(var(--text) - 1px);gap:2px}
+#bv-rider-29 .rb-cell b{font-size:var(--number);line-height:1.18}
+#bv-rider-29 .rb-cell b.rb-long{font-size:clamp(15px,4.6cqw,22px)}
+#bv-rider-29 .rb-cell small{font-size:.64em}
+#bv-rider-29 .rb-rank b{font-size:calc(var(--number) - 2px)}
+#bv-rider-29 .rb-tiny{line-height:1.22}
+#bv-rider-29 .rb-line{padding:var(--row) 0;min-height:0;gap:4px}
+#bv-rider-29 .rb-line>span{font-size:calc(var(--text) - 1px);gap:5px}
+#bv-rider-29 .rb-line>b{font-size:calc(var(--text) + 2px);line-height:1.22;overflow-wrap:anywhere}
+#bv-rider-29 .rb-section{margin:calc(var(--space) + 3px) 0 var(--space);font-size:var(--text);gap:5px}
+#bv-rider-29 .rb-rect{margin-top:var(--space)}
+#bv-rider-29 .rb-rect button{font-size:calc(var(--text) - 1px);min-width:0;gap:4px}
+#bv-rider-29 .rb-alert,#bv-rider-29 .rb-blank{padding:var(--edge);margin:var(--space) 0;line-height:1.4}
+#bv-rider-29 .rb-blank p{font-size:var(--text);margin-top:4px}
+#bv-rider-29 .rb-meter{height:7px;margin:var(--row) 0}
+#bv-rider-29 .rb-amount{font-size:clamp(26px,8cqw,38px);margin:2px 0 var(--row)}
+#bv-rider-29 .rb-period-sum{margin-top:var(--row);padding-top:var(--row);gap:8px;font-size:calc(var(--text) - 2px)}
+#bv-rider-29 .rb-period-sum span{text-align:center;min-width:0}
+#bv-rider-29 .rb-period-sum b{font-size:calc(var(--text) + 1px);padding-left:2px}
+#bv-rider-29 button.rb-provider-link{padding:var(--row) 0}
+#bv-rider-29 .rb-provider-link strong{flex:none;font-size:calc(var(--text) + 2px);gap:1px}
+#bv-rider-29 .rb-second{margin:2px 0;font-size:calc(var(--text) - 1px)}
+#bv-rider-29 .rb-second b{font-size:calc(var(--text) + 1px)}
+#bv-rider-29 .rb-time-row{font-size:var(--text);margin:0 0 var(--row);gap:3px}
+#bv-rider-29 .rb-time-row>span:last-child{font-size:var(--muted);color:var(--rb-dim)}
+#bv-rider-29 .rb-zoom{font-size:calc(var(--text) + 5px)}
+#bv-rider-29 .rb-remaining{font-size:calc(var(--text) - 1px)}
+#bv-rider-29 .rb-slot-title{gap:3px;margin:var(--space) 0}
+#bv-rider-29 .rb-slot-title .rb-section{margin:0}
+#bv-rider-29 .rb-slot-title .rb-faint{font-size:var(--muted);flex:0 1 auto;text-align:right}
+#bv-rider-29 .rb-stages{grid-template-columns:minmax(0,1fr) 18% 18%;gap:3px;padding:var(--row) 7px;font-size:var(--text)}
+#bv-rider-29 .rb-stages>div:first-child{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 7px}
+#bv-rider-29 .rb-stages span{white-space:nowrap;font-size:var(--muted);letter-spacing:0}
+#bv-rider-29 .rb-headers{font-size:var(--muted)}
+#bv-rider-29 .rb-now{box-shadow:inset 3px 0 var(--rb-tint)}
+#bv-rider-29 .rb-date{margin:0 0 var(--space)}
+#bv-rider-29 .rb-company{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px var(--space);text-align:left;margin:0}
+#bv-rider-29 .rb-company>svg{grid-row:span 2;width:30px;height:30px}
+#bv-rider-29 .rb-company .rb-amount{font-size:calc(var(--text) + 7px);margin:0}
+#bv-rider-29 .rb-company .rb-centered{justify-content:start;font-size:var(--muted)}
+#bv-rider-29 [data-menu=agency] .rb-tools{margin-top:var(--space)}
+#bv-rider-29 [data-menu=agency] .rb-tools a{min-height:var(--hit)}
+#bv-rider-29 [data-menu=agency] .rb-provider span{word-break:normal}
+#bv-rider-29 [data-density=small] .rb-cell{padding-inline:2px;gap:0;font-size:13px}
+#bv-rider-29 [data-density=small] .rb-section{margin:4px 0}
+#bv-rider-29 [data-density=small] .rb-slot-title .rb-section{margin:0}
+#bv-rider-29 [data-density=small] .rb-pick{padding:2px}
+#bv-rider-29 [data-density=small] .rb-blank{padding:7px 9px;gap:6px}
+#bv-rider-29 [data-density=small] .rb-blank b{font-size:15px}
+#bv-rider-29 [data-density=small] .rb-blank p{font-size:13px;margin-top:2px}
+#bv-rider-29 [data-density=small] .rb-hint{line-height:1.2}
+#bv-rider-29 [data-density=small] .rb-footer button{flex-direction:row;font-size:13px;gap:3px}
+#bv-rider-29 [data-density=small] .rb-footer svg{width:16px;height:16px}
+#bv-rider-29 [data-density=small] .rb-zoom{font-size:17px}
+#bv-rider-29 [data-density=small] .rb-remaining{font-size:13px}
+#bv-rider-29 [data-density=small] .rb-meter{height:5px}
+#bv-rider-29 [data-density=small] .rb-total .rb-amount{font-size:25px}
+#bv-rider-29 [data-density=small] .rb-stages{padding:3px 5px}
+#bv-rider-29 [data-density=small] .rb-stages>div:first-child{gap:0 5px}
+#bv-rider-29 [data-density=small] .rb-title{font-size:18px}
+#bv-rider-29 [data-density=small] .rb-brand img{width:25px;height:25px}
+@media(max-width:360px){
+  #bv-rider-29 .rb-head{gap:6px}
+  #bv-rider-29 .rb-stages{padding-inline:4px;grid-template-columns:minmax(0,1fr) 18% 18%}
+  #bv-rider-29 .rb-stages>div:first-child{gap:0 4px}
+  #bv-rider-29 .rb-headers{font-size:12px}
+  #bv-rider-29 .rb-line>span{font-size:13px}
+  #bv-rider-29 .rb-panes .rb-rect button{font-size:13px}
+  #bv-rider-29 .rb-slot-title .rb-faint{font-size:12px}
+  #bv-rider-29 .rb-cell{font-size:13px}
+}
+@media(max-width:334px){
+  #bv-rider-29 [data-density=small] .rb-footer svg{display:none}
+  #bv-rider-29 .rb-stages{grid-template-columns:minmax(0,1fr) 19% 19%;font-size:13px}
+  #bv-rider-29 .rb-headers{font-size:12px}
+  #bv-rider-29 .rb-line>span svg{display:none}
+  #bv-rider-29 .rb-provider span{font-size:14px}
+  #bv-rider-29 .rb-rect svg{width:15px}
+}
+@media(max-height:430px){
+  #bv-rider-29 .rb-auth{padding:3px 0}
+  #bv-rider-29 .rb-auth h1{font-size:19px;margin-bottom:2px}
+  #bv-rider-29 .rb-auth p{font-size:13px;margin:0 0 4px}
+  #bv-rider-29 .rb-auth input,#bv-rider-29 .rb-auth .rb-primary{height:44px;margin:0}
+  #bv-rider-29 .rb-auth .rb-tools,#bv-rider-29 .rb-auth .rb-rect{margin-top:3px}
+  #bv-rider-29 [data-density=small] .rb-stages{padding-block:2px}
+  #bv-rider-29 [data-density=small] .rb-slot-title{margin:2px 0}
+}
+@media(min-width:620px) and (max-height:600px){
+  #bv-rider-29 .rb-shell[data-menu]:not([data-menu=""]){width:min(100%,900px)}
+  #bv-rider-29 .rb-partswitch[hidden]+.rb-panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start;gap:16px}
+  #bv-rider-29 .rb-panes .rb-last>.rb-section:first-child,#bv-rider-29 .rb-slot-title{margin-top:0}
+}
+body{box-sizing:border-box}
+#bv-rider-29 .rb-slot-title .rb-section{flex-shrink:0}
+#bv-rider-29 .rb-provider-link .rb-provider span{word-break:normal}
+#bv-rider-29 .rb-provider-link .rb-faint{flex-shrink:0}
+#bv-rider-29 .rb-line b,#bv-rider-29 .rb-amount{font-variant-numeric:tabular-nums}
+@media(max-height:480px){
+  #bv-rider-29 .rb-display:has(>.rb-pick):has(>.rb-partswitch:not([hidden])){
+    display:grid;grid-template-columns:1fr 1fr;column-gap:6px;align-content:start
+  }
+  #bv-rider-29 .rb-display:has(>.rb-pick)>.rb-partswitch{grid-column:2;grid-row:1;gap:2px}
+  #bv-rider-29 .rb-display:has(>.rb-partswitch:not([hidden]))>.rb-pick{grid-column:1;grid-row:1;gap:2px}
+  #bv-rider-29 .rb-display:has(>.rb-partswitch:not([hidden]))>.rb-pick button,
+  #bv-rider-29 .rb-partswitch button{font-size:13px;min-width:0}
+  #bv-rider-29 .rb-display>.rb-top,#bv-rider-29 .rb-display>.rb-panes{grid-column:1/-1}
+  #bv-rider-29 [data-menu=""] .rb-tools{margin-top:4px}
+  #bv-rider-29 [data-menu=""] .rb-display{padding-block:4px}
+}
