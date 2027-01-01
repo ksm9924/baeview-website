@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -51,6 +51,22 @@
   
 </head>
 <body>
+  <style>
+    #bv-boot{position:fixed;inset:0;z-index:10000;display:grid;place-content:center;text-align:center;background:#f3f7fa;color:#142b38;font:16px/1.6 system-ui,sans-serif;padding:24px;word-break:keep-all}
+    #bv-boot strong{font-size:24px;letter-spacing:-.05em}
+    #bv-boot p{margin:8px 0;color:#42586a}
+    #bv-boot strong:before{content:"";display:block;width:34px;height:34px;border:4px solid #cde8e7;border-top-color:#087b78;border-radius:50%;margin:0 auto 20px}
+    @media(prefers-reduced-motion:no-preference){#bv-boot strong:before{animation:bv-turn 1s linear infinite}}
+    @keyframes bv-turn{to{transform:rotate(1turn)}}
+    #bv-retry{justify-self:center;padding:12px 24px;border:0;background:#0d6e73;color:white;font:inherit;border-radius:12px;cursor:pointer;margin-top:12px}
+  </style>
+  <div id="bv-boot">
+    <strong>배뷰 운영센터</strong>
+    <p id="bv-progress" role="status">운영 화면을 준비하고 있습니다.</p>
+    <button id="bv-retry" hidden>다시 시도</button>
+    <noscript>운영센터를 열려면 자바스크립트를 켜 주세요.</noscript>
+  </div>
+
   
   
   
@@ -124,19 +140,57 @@ _flutter.buildConfig={"engineRevision":"5d531788691ec3404cac0cee66ead4007b177363
   });
 })();
 
-_flutter.loader.load(
-    {
-        config: {canvasKitBaseUrl: 'https://baeview.kr/admin-release/oc02-7e600b4fabd3/canvaskit/'},
-        onEntrypointLoaded: async function(engineInitializer) {
-            // Initialize the Flutter engine
-            let appRunner = await engineInitializer.initializeEngine({
-'assetBase': 'https://baeview.kr/admin-release/oc02-7e600b4fabd3/',useColorEmoji: true,});
-            // Run the app
-            await appRunner.runApp();
-          }
+(function () {
+  const boot = document.getElementById('bv-boot');
+  const status = document.getElementById('bv-progress');
+  const retry = document.getElementById('bv-retry');
+  let done = false;
+  const report = (stage, message) => {
+    if (done) return;
+    console.info('OC02 ' + stage);
+    status.textContent = message;
+  };
+  function failed() {
+    if (done) return;
+    report('startup delayed', '화면을 열지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.');
+    retry.hidden = false;
+  }
+  const timeout = setTimeout(failed, 35000);
+  retry.onclick = () => window.location.reload();
+  window.addEventListener('flutter-first-frame', () => {
+    done = true;
+    console.info('OC02 first frame');
+    clearTimeout(timeout);
+    boot.remove();
+    window.removeEventListener('error', startupError, true);
+  }, { once: true });
+  function startupError(e) {
+    if (e.target && e.target.tagName === 'SCRIPT') failed();
+  }
+  window.addEventListener('error', startupError, true);
+  const root = 'https://baeview.kr/admin-release/oc02-7e600b4fabd3/';
+  const options = {assetBase: root, canvasKitBaseUrl: root + 'canvaskit/', useColorEmoji: true};
+  // Retain fast Chromium shaping where hardware rendering is available.
+  // On CPU-only renderers use the full CanvasKit engine and its bundled text stack.
+  try {
+    const probe = document.createElement('canvas');
+    if (!probe.getContext('webgl2') && !probe.getContext('webgl')) {
+      options.canvasKitVariant = 'full';
+      options.canvasKitForceCpuOnly = true;
     }
-);
-
-  </script>
+  } catch (_) { options.canvasKitVariant = 'full'; }
+  async function start(engine) {
+    try {
+      report('engine', '한글 글꼴과 화면을 준비하고 있습니다.');
+      const runner = await engine.initializeEngine(options);
+      report('application', '운영센터를 여는 중입니다.');
+      await runner.runApp();
+    } catch (_) { failed(); }
+  }
+  try {
+    Promise.resolve(_flutter.loader.load({config: options, onEntrypointLoaded: start})).catch(failed);
+  } catch (_) { failed(); }
+})();
+</script>
 </body>
 </html>
